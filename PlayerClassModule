@@ -1,0 +1,131 @@
+export type Stats = {
+	Health: number,
+	Strength: number,
+	Defense: number,
+}
+
+export type InventoryItem = {
+	Name: string,
+	Quantity: number,
+}
+
+export type EquippedItems = {
+	Weapon: string?,
+	Armor: string?,
+}
+
+export type PlayerClassType = {
+	Player: Player,
+	Level: number,
+	XP: number,
+	Coins: number,
+	Inventory: {[string]: InventoryItem},
+	EquippedItems: EquippedItems,
+	Stats: Stats,
+	new: (player: Player) -> PlayerClassType,
+	AddXP: (self: PlayerClassType, amount: number) -> (),
+	LevelUp: (self: PlayerClassType) -> (),
+	AddItem: (self: PlayerClassType, item: InventoryItem) -> (),
+	RemoveItem: (self: PlayerClassType, itemName: string) -> boolean,
+	GetRequiredXP: (self: PlayerClassType) -> number,
+}
+
+local PlayerClass = {}
+PlayerClass.__index = PlayerClass
+
+local BASE_XP = 100
+local XP_GROWTH = 1.35
+
+local function clampNonNegative(value: number): number
+	return math.max(0, value)
+end
+
+function PlayerClass.new(player: Player): PlayerClassType
+	local self = setmetatable({}, PlayerClass) :: any
+
+	self.Player = player
+	self.Level = 1
+	self.XP = 0
+	self.Coins = 0
+	self.Inventory = {}
+	self.EquippedItems = {
+		Weapon = nil,
+		Armor = nil,
+	}
+	self.Stats = {
+		Health = 100,
+		Strength = 10,
+		Defense = 5,
+	}
+
+	return self
+end
+
+function PlayerClass:GetRequiredXP(): number
+	return math.floor(BASE_XP * (self.Level ^ XP_GROWTH))
+end
+
+function PlayerClass:AddXP(amount: number)
+	if amount <= 0 then
+		return
+	end
+
+	self.XP += math.floor(amount)
+
+	
+	while self.XP >= self:GetRequiredXP() do
+		self.XP -= self:GetRequiredXP()
+		self:LevelUp()
+	end
+end
+
+function PlayerClass:LevelUp()
+	self.Level += 1
+
+	
+	self.Stats.Health += 10
+	self.Stats.Strength += 2
+	self.Stats.Defense += 1
+end
+
+function PlayerClass:AddItem(item: InventoryItem)
+	if item.Name == "" then
+		return
+	end
+
+	local quantity = math.max(1, math.floor(item.Quantity))
+	local existing = self.Inventory[item.Name]
+
+	if existing then
+		existing.Quantity += quantity
+	else
+		self.Inventory[item.Name] = {
+			Name = item.Name,
+			Quantity = quantity,
+		}
+	end
+end
+
+function PlayerClass:RemoveItem(itemName: string): boolean
+	local item = self.Inventory[itemName]
+	if not item then
+		return false
+	end
+
+	item.Quantity -= 1
+	item.Quantity = clampNonNegative(item.Quantity)
+
+	if item.Quantity == 0 then
+		self.Inventory[itemName] = nil
+		if self.EquippedItems.Weapon == itemName then
+			self.EquippedItems.Weapon = nil
+		end
+		if self.EquippedItems.Armor == itemName then
+			self.EquippedItems.Armor = nil
+		end
+	end
+
+	return true
+end
+
+return PlayerClass
