@@ -1,1 +1,40 @@
+local Players = game:GetService("Players")
+local PlayerClass = require(script.PlayerClass)
 
+local playerObjects: {[number]: any} = {}
+
+
+Players.PlayerAdded:Connect(function(player)
+	local playerObject = PlayerClass.new(player)
+	playerObjects[player.UserId] = playerObject
+
+	playerObject:AddXP(250)
+	playerObject:LevelUp()
+	playerObject:AddItem({ Name = "Wooden Sword", Quantity = 1 })
+	playerObject:AddItem({ Name = "Potion", Quantity = 3 })
+	playerObject:RemoveItem("Potion")
+
+	local removedMissingItem = playerObject:RemoveItem("LegendaryBow")
+
+	print(string.format(
+		"[PlayerSystem] %s | Level: %d | XP: %d/%d | Health: %d | Strength: %d | Defense: %d",
+		player.Name,
+		playerObject.Level,
+		playerObject.XP,
+		playerObject:GetRequiredXP(),
+		playerObject.Stats.Health,
+		playerObject.Stats.Strength,
+		playerObject.Stats.Defense
+	))
+
+	for itemName, itemData in pairs(playerObject.Inventory) do
+		print(string.format("[Inventory] %s x%d", itemName, itemData.Quantity))
+	end
+
+	print(string.format("[Remove Missing Item Result] %s", tostring(removedMissingItem)))
+end)
+
+-- Clean up when players leave.
+Players.PlayerRemoving:Connect(function(player)
+	playerObjects[player.UserId] = nil
+end)
