@@ -34,7 +34,7 @@ Players.PlayerAdded:Connect(function(player)
 	print(string.format("[Remove Missing Item Result] %s", tostring(removedMissingItem)))
 end)
 
--- Clean up when players leave.
+
 Players.PlayerRemoving:Connect(function(player)
 	playerObjects[player.UserId] = nil
 end)
